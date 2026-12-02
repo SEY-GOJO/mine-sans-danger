@@ -418,6 +418,38 @@ p { margin-top: 0; }
 .level-p { --level-color: var(--level-p); }
 .level-badge { background-color: color-mix(in srgb, var(--level-color) 12%, var(--paper)) !important; color: var(--ink); }
 .manual-section { color: var(--muted); font-size: var(--text-small); }
+.reference-popover {
+  display: inline-block;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.reference-popover summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  padding: 6px 12px;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+.reference-popover summary::-webkit-details-marker { display: none; }
+.reference-popover summary::marker { content: ""; }
+.reference-popover summary:hover { border-color: var(--ink); }
+.reference-popover > span {
+  display: block;
+  max-width: min(440px, calc(100vw - 64px));
+  margin-top: 6px;
+  border-left: 3px solid var(--yellow);
+  background: var(--bg);
+  padding: 8px 10px;
+  color: var(--ink);
+  line-height: 1.4;
+}
 
 .pyramid-layout { display: grid; grid-template-columns: minmax(280px, 1fr) 1fr; gap: 24px; align-items: center; }
 .pyramid {

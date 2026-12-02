@@ -6,6 +6,16 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
   const fmt = (number, digits = 2) => Number(number).toLocaleString("fr-FR", { maximumFractionDigits: digits });
+  function makeReference(text) {
+    const details = document.createElement("details");
+    details.className = "reference-popover";
+    const summary = document.createElement("summary");
+    summary.textContent = "Réf.";
+    const content = document.createElement("span");
+    content.textContent = text;
+    details.append(summary, content);
+    return details;
+  }
   let activeStage = -1;
   let quizQuestions = [];
   let quizIndex = 0;
@@ -52,7 +62,7 @@
       const dark = document.documentElement.dataset.theme !== "dark";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       button.setAttribute("aria-pressed", String(dark));
-      button.innerHTML = dark ? "☀ <span>Mode clair</span>" : "☾ <span>Mode sombre</span>";
+      button.innerHTML = dark ? "<span>Mode clair</span>" : "<span>Mode sombre</span>";
     });
   }
 
@@ -86,12 +96,12 @@
           .join(" ").toLocaleLowerCase("fr");
         return stageMatch && (!query || haystack.includes(query));
       });
-      $("#problem-count").textContent = `${matching.length} problème${matching.length === 1 ? "" : "s"} affiché${matching.length === 1 ? "" : "s"} sur ${data.problems.length}.`;
+      $("#problem-count").textContent = `${matching.length} situation${matching.length === 1 ? "" : "s"} affichée${matching.length === 1 ? "" : "s"} sur ${data.problems.length}.`;
       list.replaceChildren();
       if (!matching.length) {
         const message = document.createElement("p");
         message.className = "status-banner";
-        message.textContent = "Aucun résultat. Essayez un autre mot ou sélectionnez toutes les étapes.";
+        message.textContent = "Aucun résultat. Changez le mot recherché ou choisissez « Toutes les étapes ».";
         list.appendChild(message);
         return;
       }
@@ -127,10 +137,8 @@
           item.append(badge, document.createTextNode(text));
           ordered.appendChild(item);
         });
-        const source = document.createElement("p");
-        source.className = "manual-section";
-        source.textContent = `Référence : section ${problem.section}, p. ${problem.pages} (pages imprimées du manuel).`;
-        body.append(tags, heading, ordered, source);
+        const reference = makeReference(`Section ${problem.section}, p. ${problem.pages}.`);
+        body.append(tags, heading, ordered, reference);
         details.append(summary, body);
         list.appendChild(details);
       });
@@ -226,19 +234,19 @@
     const concentration = Number($("#measured").value);
     const limit = Number($("#limit").value);
     if ($("#measured").value === "" || $("#limit").value === "" || !Number.isFinite(concentration) || concentration < 0 || !Number.isFinite(limit) || limit <= 0) {
-      result.textContent = "Saisissez une mesure positive ou nulle et une limite strictement positive.";
+      result.textContent = "Entrez une concentration égale ou supérieure à zéro et une limite supérieure à zéro.";
       result.style.borderLeftColor = "var(--yellow)";
       return;
     }
     const factor = concentration / limit;
     if (!Number.isFinite(factor)) {
-      result.textContent = "Le rapport concentration / limite dépasse la plage calculable. Vérifiez les valeurs saisies.";
+      result.textContent = "Valeurs trop élevées pour calculer le rapport. Vérifiez votre saisie.";
       result.style.borderLeftColor = "var(--red)";
       return;
     }
     const scaledFactor = factor * 100;
     if (!Number.isFinite(scaledFactor)) {
-      result.textContent = "Le rapport concentration / limite dépasse la plage d’affichage. Vérifiez les valeurs saisies.";
+      result.textContent = "Valeurs trop élevées pour afficher le résultat. Vérifiez votre saisie.";
       result.style.borderLeftColor = "var(--red)";
       return;
     }
@@ -247,13 +255,13 @@
     let status;
     let color;
     if (concentration < actionLevel) {
-      status = `Sous le niveau d’action (${fmt(actionLevel)} mg/m³). Maintenir le suivi et les contrôles.`;
+      status = `Sous le niveau d’action (${fmt(actionLevel)} mg/m³). Gardez le suivi et les contrôles en place.`;
       color = "var(--green)";
     } else if (concentration <= limit) {
-      status = "Au niveau d’action ou entre le niveau d’action et la limite. Renforcer le suivi et examiner les contrôles.";
+      status = "Au niveau d’action ou entre ce niveau et la limite. Renforcez le suivi et vérifiez les contrôles.";
       color = "var(--yellow)";
     } else {
-      status = "Au-dessus de la limite. Réduire l’exposition à la source et demander une évaluation compétente.";
+      status = "Au-dessus de la limite. Réduisez l’exposition à la source et demandez une évaluation compétente.";
       color = "var(--red)";
     }
     result.style.borderLeftColor = color;
@@ -268,7 +276,7 @@
     const values = tokens.map((token) => Number(token.replace(",", ".")));
     const limit = Number(limitRaw);
     if (values.length < 8 || values.length > 10 || values.some((value) => !Number.isFinite(value) || value < 0) || limitRaw === "" || !Number.isFinite(limit) || limit <= 0) {
-      output.textContent = "Saisissez de 8 à 10 valeurs non négatives séparées par un espace ou un point-virgule, puis une limite positive.";
+      output.textContent = "Entrez 8 à 10 valeurs égales ou supérieures à zéro, séparées par un espace ou un point-virgule, puis une limite supérieure à zéro.";
       return;
     }
     const ordered = values.slice().sort((a, b) => a - b);
@@ -308,8 +316,8 @@
     const status = $("#product-status");
     status.classList.toggle("complete", count === total);
     status.textContent = count === total
-      ? "Les neuf étapes sont cochées. Vérifier également l’approbation et la procédure de travail avant la première utilisation."
-      : "Le produit ne doit pas être utilisé avant que les vérifications nécessaires soient terminées.";
+      ? "Les neuf points sont cochés. Vérifiez aussi l’approbation et la procédure de travail avant l’utilisation."
+      : "N’utilisez pas le produit avant d’avoir terminé les vérifications nécessaires.";
   }
 
   function shuffle(items) {
@@ -333,11 +341,11 @@
     const area = $("#quiz-area");
     if (quizIndex >= quizQuestions.length) {
       const message = quizScore >= 8
-        ? "Excellent : vous maîtrisez les idées essentielles."
+        ? "Vous avez bien répondu. Les notions principales sont acquises."
         : quizScore >= 5
-          ? "Bon travail. Relisez les points manqués pour consolider vos acquis."
-          : "Reprenez les fiches et la hiérarchie des contrôles, puis réessayez.";
-      area.innerHTML = `<div class="quiz-card"><p class="eyebrow">RÉSULTAT FINAL</p><div class="quiz-score">${quizScore} / ${quizQuestions.length}</div><p>${message}</p><button class="button button-yellow" id="quiz-restart" type="button">Rejouer · questions mélangées</button></div>`;
+          ? "Relisez les réponses manquées, puis faites un nouvel essai."
+          : "Reprenez les notions sur les risques et les contrôles, puis réessayez.";
+      area.innerHTML = `<div class="quiz-card"><p class="eyebrow">RÉSULTAT</p><div class="quiz-score">${quizScore} / ${quizQuestions.length}</div><p>${message}</p><button class="button button-yellow" id="quiz-restart" type="button">Refaire le quiz</button></div>`;
       $("#quiz-restart").addEventListener("click", startQuiz);
       return;
     }
@@ -385,11 +393,11 @@
     });
     const explanation = document.createElement("p");
     explanation.className = "quiz-explanation";
-    explanation.textContent = `${selected === item.answer ? "Bonne réponse. " : "Réponse incorrecte. "}${item.explanation}`;
+    explanation.textContent = `${selected === item.answer ? "Bonne réponse. " : "Ce n’est pas la bonne réponse. "}${item.explanation}`;
     const next = document.createElement("button");
     next.type = "button";
     next.className = "button button-yellow";
-    next.textContent = quizIndex === quizQuestions.length - 1 ? "Voir le score" : "Question suivante";
+    next.textContent = quizIndex === quizQuestions.length - 1 ? "Voir mon score" : "Continuer";
     next.addEventListener("click", () => {
       quizIndex += 1;
       renderQuestion();
